@@ -15,22 +15,22 @@
     "@tiptap/extension-text-style": "^3.22.0",
     "@tiptap/starter-kit": "^3.35.0",
     "@tiptap/vue-3": "^3.35.0",
-    "@vuepic/vue-datepicker": "^14.0.0",
+    "@vuepic/vue-datepicker": "^14.1.0",
     "box2d-wasm": "7.0.0",
     "date-fns": "^4.4.0",
     "exceljs": "^4.4.0",
     "pinia": "^4.1.0",
     "tslib": "^2.9.1",
     "vue": "^3.5.46",
-    "vue-router": "^5.5.1"
+    "vue-router": "^5.5.3"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vue/tsconfig": "^0.9.0",
     "sass": "^1.108.2",
     "typescript": "~6.0.3",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "vue-tsc": "^3.3.14",
     "workbox-window": "^7.4.1"
