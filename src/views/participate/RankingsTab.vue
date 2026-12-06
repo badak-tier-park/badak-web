@@ -5,7 +5,7 @@
       <select v-model="leagueId" class="league-select" :disabled="loading" @change="load">
         <option v-for="l in leagues" :key="l.id" :value="l.id">{{ l.name }}</option>
       </select>
-      <span class="rank-hint">리그 포인트 잔액 순 · 출석 보상 포함</span>
+      <span class="rank-hint">얻은 포인트 순 · 받은 금액 − 건 금액 · 출석 보상 제외</span>
     </div>
 
     <div v-if="loading" class="state-msg">불러오는 중...</div>
@@ -18,7 +18,7 @@
           <tr>
             <th class="col-rank">#</th>
             <th class="col-user">사용자</th>
-            <th class="col-points">포인트</th>
+            <th class="col-points">얻은 포인트</th>
             <th class="col-correct">맞힘</th>
             <th class="col-acc">정확도</th>
           </tr>
@@ -37,7 +37,7 @@
               <RaceBadge :race="r.race" size="sm" />
               <TierBadge :tier="r.tier" size="sm" />
             </td>
-            <td class="col-points">{{ r.points.toLocaleString() }}</td>
+            <td class="col-points" :class="{ 'col-points--minus': r.earned_points < 0 }">{{ formatEarned(r.earned_points) }}</td>
             <td class="col-correct">{{ r.correct_count }} / {{ r.resolved_count }}</td>
             <td class="col-acc">
               <!-- 정산된 예측이 없으면(아직 결과 전·전부 환불) 0%가 아니라 "-" — 다 틀린 것처럼 보였다 -->
@@ -68,6 +68,11 @@ const leagueId = ref<string | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const myUserId = ref<number | null>(null)
+
+/** 얻은 포인트 표시 — 이득은 +, 손해는 −. 0은 부호 없이 */
+function formatEarned(n: number) {
+  return (n > 0 ? '+' : '') + n.toLocaleString()
+}
 
 function rankClass(i: number) {
   if (i === 0) return 'rank-num--1'
