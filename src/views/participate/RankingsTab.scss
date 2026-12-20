@@ -82,10 +82,7 @@
 }
 
 .col-rank { width: 60px; text-align: center; }
-.col-points {
-  width: 110px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums;
-  &--minus { color: var(--c-danger); }
-}
+.col-points { width: 110px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .col-correct { width: 100px; text-align: center; color: var(--c-text-2); font-variant-numeric: tabular-nums; }
 .col-acc { width: 200px; }
 
