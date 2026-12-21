@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
+    "@supabase/supabase-js": "^2.120.1",
     "@tiptap/extension-color": "^3.35.2",
     "@tiptap/extension-text-align": "^3.35.2",
     "@tiptap/extension-text-style": "^3.22.0",
@@ -19,20 +19,20 @@
     "box2d-wasm": "7.0.0",
     "date-fns": "^4.4.0",
     "exceljs": "^4.4.0",
-    "pinia": "^4.1.0",
+    "pinia": "^4.1.1",
     "tslib": "^2.9.1",
-    "vue": "^3.5.47",
-    "vue-router": "^5.7.0"
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.5"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@vitejs/plugin-vue": "^6.1.1",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vue/tsconfig": "^0.9.0",
     "sass": "^1.109.0",
     "typescript": "~6.0.3",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
-    "vue-tsc": "^3.4.1",
+    "vue-tsc": "^3.4.3",
     "workbox-window": "^7.4.1"
   }
 }
