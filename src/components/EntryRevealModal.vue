@@ -48,12 +48,13 @@
 
             <!-- 경기마다 한 줄: 경기명 | 팀A 선수 | 작은 맵 | 팀B 선수 -->
             <div class="slot-list">
-              <div v-for="slot in SLOT_CONFIG" :key="slot.num" class="slot-row reveal-slot-row">
+              <div v-for="slot in SLOT_CONFIG" :key="slot.num" class="slot-row reveal-slot-row" :class="{ 'slot-row--unplayed': isSlotUnplayed(slot.num) }">
                 <div class="slot-label">
                   <span class="slot-num">경기{{ slot.num }}</span>
                   <span class="slot-type" :class="slot.type === 'team' ? 'slot-type--team' : ''">
                     {{ slot.type === 'team' ? '팀전' : '개인전' }}
                   </span>
+                  <span v-if="isSlotUnplayed(slot.num)" class="slot-unplayed-tag">미진행</span>
                 </div>
 
                 <div class="slot-teams">
@@ -200,7 +201,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { getScheduleEntries, TIER_POINTS, getAceTierBans, aceBanTiers, calcEntryPoints, pointTiebreakWinner, isAceSkippedByPoints, INDIVIDUAL_SLOTS, TEAM_SLOT, type EntryRecord } from '@/lib/entries'
+import { getScheduleEntries, TIER_POINTS, getAceTierBans, aceBanTiers, calcEntryPoints, pointTiebreakWinner, isAceSkippedByPoints, decideMatch, INDIVIDUAL_SLOTS, TEAM_SLOT, type EntryRecord } from '@/lib/entries'
 import { tierPoint } from '@/lib/constants'
 import { getMatchMaps, getLeaguePlayers } from '@/lib/leagueDetail'
 import { getMaps } from '@/lib/maps'
@@ -504,6 +505,22 @@ const tieBreakWinner = computed((): number | null => {
   if (regularScoreA.value !== regularScoreB.value) return null
   return pointTiebreakWinner(ptA.value, ptB.value, props.teamACaptainId, props.teamBCaptainId, aceSkipGap.value)
 })
+
+// 승패가 이미 확정된 경기에서 결과가 없는 경기는 치르지 않은 경기다 (4:0이면 5·6경기 등).
+// 판정은 결과 입력 화면과 같은 decideMatch — 아직 진행 중인 경기는 "아직"이지 "안 함"이 아니므로 흐리게 하지 않는다.
+// 슈퍼에이스(에결 한 판)는 경기 구성이 달라 대상이 아니다.
+const matchDecided = computed(() => {
+  if (!props.showResults || props.matchType === 'super_ace') return false
+  return decideMatch({
+    capA: props.teamACaptainId, capB: props.teamBCaptainId,
+    winsA: regularScoreA.value, winsB: regularScoreB.value,
+    ptA: ptA.value, ptB: ptB.value,
+    gap: aceSkipGap.value, aceWinner: slotWinners.value.get(7) ?? null,
+  }).decided
+})
+function isSlotUnplayed(slotNum: number): boolean {
+  return matchDecided.value && slotWinner(slotNum) == null
+}
 
 
 const matchPointsA = computed(() => {
