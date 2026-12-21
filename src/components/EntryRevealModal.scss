@@ -440,3 +440,30 @@
   .reveal-ace-tier-line .reveal-ace-bans-title { flex-basis: auto; }
   .reveal-ace-bans-name { max-width: 50vw; }
 }
+
+// 승패가 정해진 뒤 치르지 않은 경기 — 선수·맵 칸을 흐리게 하고 라벨 밑에 "미진행"을 붙인다.
+// 휴대폰에서는 .slot-teams가 display: contents라 칸(.slot-team-cell, .slot-center)에 직접 건다
+.slot-row--unplayed {
+  .slot-team-cell,
+  .slot-center {
+    opacity: 0.38;
+    filter: grayscale(0.5);
+  }
+
+  .slot-num,
+  .slot-type { opacity: 0.6; }
+}
+
+.slot-unplayed-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface-raised);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--c-text-muted);
+  white-space: nowrap;
+
+  @media (max-width: 640px) { font-size: 11px; }
+}
