@@ -49,8 +49,8 @@ export interface RankingRow {
   nickname: string
   race: string
   tier: string
-  /** 그 리그 지갑 잔액 */
-  points: number
+  /** 그 리그에서 적중해서 받은 금액의 합 (환불·출석 보상 제외, 최솟값 0) */
+  earned_points: number
   correct_count: number
   resolved_count: number
   pending_count: number
@@ -372,8 +372,11 @@ export async function getPredictionLeagues(now: Date = new Date()): Promise<{ le
 }
 
 // ── 랭킹 (리그별) ─────────────────────────────────────────
-// 순위 = 그 리그 지갑 잔액(출석 보상 포함). 그 리그에 한 번이라도 예측한 사용자만 나온다.
-// 맞힘/정확도는 정산된 예측 중 환불(적중자 없음)을 뺀 것 기준 — 예전엔 환불도 받은 금액이 있어 맞힘으로 셌다
+// 순위 = 그 리그에서 적중해서 받은 금액의 합(얻은 포인트). 지갑 잔액이 아니다 —
+// 잔액은 베팅에 쓴 만큼 줄어서 많이 맞혀도 크게 걸면 뒤로 밀리고, 출석 보상만 받은 사람이 위로 갔다.
+// 틀려도 깎이지 않아 최솟값은 0이다. 환불(적중자 없음)은 얻은 게 아니라 돌려받은 것이라 넣지 않는다.
+// 그 리그에 한 번이라도 예측한 사용자만 나온다. 결과 전(미정산) 베팅은 넣지 않는다.
+// 맞힘/정확도도 정산된 예측 중 환불을 뺀 것 기준 — 예전엔 환불도 받은 금액이 있어 맞힘으로 셌다
 export async function getRankings(leagueId: string): Promise<RankingRow[]> {
   const { data: schedules, error: sErr } = await supabase
     .from('league_schedules')
@@ -383,21 +386,18 @@ export async function getRankings(leagueId: string): Promise<RankingRow[]> {
   const scheduleIds = (schedules ?? []).map(s => s.id)
   if (!scheduleIds.length) return []
 
-  const [{ data: predictions, error: pErr }, { data: wallets, error: wErr }, { data: league, error: lErr }] = await Promise.all([
-    supabase.from('match_predictions').select('user_id, bet_amount, points_earned, locked_multiplier, settled_at').in('schedule_id', scheduleIds),
-    supabase.from('league_point_wallets').select('user_id, points').eq('league_id', leagueId),
-    supabase.from('leagues').select('prediction_start_points').eq('id', leagueId).single(),
-  ])
+  const { data: predictions, error: pErr } = await supabase
+    .from('match_predictions')
+    .select('user_id, bet_amount, points_earned, locked_multiplier, settled_at')
+    .in('schedule_id', scheduleIds)
   if (pErr) throw pErr
-  if (wErr) throw wErr
-  if (lErr) throw lErr
 
-  const agg = new Map<number, { correct: number; resolved: number; pending: number }>()
+  const agg = new Map<number, { earned: number; correct: number; resolved: number; pending: number }>()
   for (const p of predictions ?? []) {
-    const cur = agg.get(p.user_id) ?? { correct: 0, resolved: 0, pending: 0 }
+    const cur = agg.get(p.user_id) ?? { earned: 0, correct: 0, resolved: 0, pending: 0 }
     if (!p.settled_at) cur.pending++
-    else if (Number(p.locked_multiplier) > 0) { cur.resolved++; cur.correct++ }
-    else if (p.points_earned === p.bet_amount) { /* 적중자 없어 환불 — 맞힘/틀림에 넣지 않는다 */ }
+    else if (Number(p.locked_multiplier) > 0) { cur.resolved++; cur.correct++; cur.earned += p.points_earned }
+    else if (p.points_earned === p.bet_amount) { /* 적중자 없어 환불 — 맞힘/틀림·얻은 포인트에 넣지 않는다 */ }
     else cur.resolved++
     agg.set(p.user_id, cur)
   }
@@ -409,8 +409,6 @@ export async function getRankings(leagueId: string): Promise<RankingRow[]> {
     .in('id', [...agg.keys()])
   if (uErr) throw uErr
 
-  const walletBy = new Map<number, number>((wallets ?? []).map(w => [w.user_id, w.points]))
-  const startPoints = league?.prediction_start_points ?? 0
   const rows: RankingRow[] = (users ?? []).map(u => {
     const a = agg.get(u.id)!
     return {
@@ -418,12 +416,13 @@ export async function getRankings(leagueId: string): Promise<RankingRow[]> {
       nickname: u.nickname,
       race: u.race,
       tier: u.tier,
-      points: walletBy.get(u.id) ?? startPoints,
+      earned_points: a.earned,
       correct_count: a.correct,
       resolved_count: a.resolved,
       pending_count: a.pending,
       accuracy: a.resolved > 0 ? (a.correct / a.resolved) * 100 : 0,
     }
   })
-  return rows.sort((a, b) => b.points - a.points || b.accuracy - a.accuracy || a.nickname.localeCompare(b.nickname))
+  return rows.sort((a, b) => b.earned_points - a.earned_points || b.accuracy - a.accuracy || a.nickname.localeCompare(b.nickname))
 }
+
